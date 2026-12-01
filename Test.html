@@ -1033,6 +1033,13 @@ tr:last-child td { border-bottom:none; }
     </div>
   </div>
 
+  <!-- Market regime: on-chain dollar liquidity + BTC trend (context only) -->
+  <div class="card" id="arca-regime-card" style="margin-bottom:14px">
+    <div style="font-size:10px;color:#3d8bff;letter-spacing:2px;text-transform:uppercase;font-weight:600;margin-bottom:2px">Market Regime</div>
+    <div style="font-size:9px;color:#2e4a60;margin-bottom:8px">Context only — not part of any score. Stablecoin supply = dollar liquidity available on-chain (DefiLlama); BTC vs its 200-day average (Binance daily closes).</div>
+    <div id="arca-regime"><div style="font-size:10px;color:#3a5a70">Loading…</div></div>
+  </div>
+
   <!-- Upcoming unlocks across all ARCA tokens -->
   <div class="card" id="arca-unlock-overview-card" style="margin-bottom:14px">
     <div style="font-size:10px;color:#ff8c00;letter-spacing:2px;text-transform:uppercase;font-weight:600;margin-bottom:2px">Upcoming Unlocks — Next 6 Months</div>
@@ -1045,9 +1052,9 @@ tr:last-child td { border-bottom:none; }
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
       <div style="font-size:10px;color:#3d8bff;letter-spacing:2px;text-transform:uppercase;font-weight:600">Dorman Quadrant Map</div>
     </div>
-    <div style="font-size:9px;color:#2e4a60;margin-bottom:10px">Project success = live total fees ≥ $5M/yr (DefiLlama). Token design = sourced qualitative call (Dorman's published matrix, else his criteria), reviewed every two weeks. Hover a token for the reason. * mechanism voted, not yet active</div>
+    <div style="font-size:9px;color:#2e4a60;margin-bottom:10px">Project success = live total fees ≥ $5M/yr (DefiLlama). Token design = sourced qualitative call (Dorman's published matrix, else his criteria), reviewed every two weeks, and only counted while the mechanism is active (paused / pending → poor for now). Faded = weak capture (real yield < 2%). Tap a token for the reason.</div>
     <div id="dorman-matrix-svg"></div>
-    <div id="dorman-matrix-list" style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:10px"></div>
+    <div id="dorman-matrix-list" style="display:none;margin-top:10px;font-size:10px;color:#b8ccd8;background:#070b12;border:1px solid #162030;border-radius:6px;padding:6px 8px;line-height:1.5"></div>
     <div style="font-size:9px;color:#3a5a70;margin-top:10px;line-height:1.6">
       <span style="color:#00d98b">Q1 investable</span> — project succeeding, token captures the value ·
       <span style="color:#3d8bff">Q2 emerging</span> — good token, project not succeeding ·
@@ -1673,7 +1680,8 @@ const ARCA_ASSETS = [
 
   // ── AERO ─────────────────────────────────────────────────────────────────────
   { id:"AERO", name:"AERO", sector:"DEX Protocol",  protocolAge:2023,
-    nextUnlock:"Continuous emissions (~25%/yr inflation)", staticCircSupply:920e6, staticTotalSupply:1.86e9,
+    nextUnlock:"Revenue-capped emissions since the Oct 2026 Velodrome merger (~8%/yr of total supply, hard cap 20%/yr)", staticCircSupply:1.05e9, staticTotalSupply:2.01e9,
+    overrideCircSupply:1.05e9, // CoinGecko counts only liquid AERO (~226M) since Nov 2026 and leaves out AERO staked in sAERO, which earns the fees — re-check each session
     icon:"⬟", color:"#0052ff", source:"binance", binanceSymbol:"AEROUSDT",
     annualRevenue:"~$111M", realYield:"~14%", inflation:"~25%", staticTVL:"~$269M",
     defillamaSlug:"aerodrome", defillamaSlugAlt:"aerodrome-finance", coingeckoId:"aerodrome-finance",
@@ -1944,7 +1952,7 @@ const ARCA_TOKEN_DESIGN = {
   HYPE:  {design:'good', src:'Dorman, Apr & Aug 2026', note:'~99% of trading fees buy HYPE via the Assistance Fund.'},
   JUP:   {design:'good', src:'Dorman, Apr 2026',       note:'50% of fees to Litterbox buybacks (paused Jan 2026, reinstated).'},
   UNI:   {design:'good', src:'Dorman, Aug 2026',       note:'Fee switch + UNIfication burns since Dec 2025. Rated poor design in his Apr 2026 matrix.'},
-  AAVE:  {design:'good', src:'Dorman, Apr & Aug 2026', note:'Revenue-funded buyback program (Aavenomics) — paused since Apr 2026, restart announced but not voted.'},
+  AAVE:  {design:'good', src:'Dorman, Apr & Aug 2026', note:'Revenue-funded buyback program (Aavenomics) — paused since Apr 2026, restart announced but not voted.', paused:true},
   PUMP:  {design:'good', src:'Dorman, Apr & Aug 2026', note:'~50% of revenue buys and burns PUMP (company-run).'},
   ONDO:  {design:'bad',  src:'Dorman, Apr 2026',       note:'Project succeeds, but the token is irrelevant to its economics.'},
   MET:   {design:'bad',  src:'ARCA (Dorman criteria)', note:'Most pool fees go to liquidity providers; 10% of DLMM protocol fees are paid in USDC to MET stakers since Jul 2026.', success:false, successNote:'Manual override: placed in Q4 by the dashboard owner despite the fee volume.'},
@@ -1981,14 +1989,14 @@ const ARCA_SUPPLY_YIELD = {
   MET:{inf:15, ry:3.5, infNote:"Team and reserve vest ~7.2M MET/month until 2031.", ryNote:"10% of DLMM protocol fees paid in USDC to MET stakers (Referral Staking, since Jul 2026), ~$5.6M/yr. Paid in lumpy monthly cycles."},
   ASTER:{inf:1, ry:2, infNote:"Team allocation locked until Sep 17, 2027 (cliff extended), then 10M/month. Next 12 months: staking emissions only (~23M/yr). Reserve/team ASTER is burned 1:1 with buybacks.", ryNote:"99% of fees buy ASTER by TWAP, paid to veASTER stakers (not burned); ~$33M/yr. About 1.2% net of staking emissions."},
   SYRUP:{inf:1, ry:2, infNote:"Supply almost fully circulating; staking emissions ended (MIP-019).", ryNote:"10–30% of revenue → buybacks (MIP-021). Bought SYRUP is held by Maple's Strategic Fund, not distributed."},
-  AERO:{inf:20, ry:14, infNote:"On circulating supply. Aero's own 8–11% is on total supply. New emission model since the Velodrome merger (Oct 22, 2026), capped at 20%/yr.", ryNote:"Fees only, staked AERO (sAERO) only. With bribes it would be far higher."},
+  AERO:{inf:15, ry:14, infNote:"On ~1.05B circulating including staked sAERO (CoinGecko counts only ~230M liquid AERO since Nov 2026). Revenue-capped emissions since the Oct 22, 2026 merger, hard cap 20%/yr.", ryNote:"Fees only, staked AERO (sAERO) only. With bribes it would be far higher."},
   PENDLE:{inf:1, ry:3.5, infNote:"Emissions cut ~90% in 2026; buybacks run several times emissions.", ryNote:"Up to 80% of revenue → buybacks to sPENDLE stakers only (~36% of supply). Revenue is volatile."},
   ENA:{inf:12, ry:0, infNote:"Team/foundation vesting ~134M ENA/month to 2028, on ~13.5B circulating. Trackers still disagree on circulating supply (9–13.5B).", ryNote:"Fee switch approved but off until USDe reaches $7.5B ($4.9B in Nov 2026)."},
   RAY:{inf:1, ry:3.5, infNote:"~1.9M RAY/yr of mining emissions; vesting ended Feb 2024.", ryNote:"12% of trading fees buy RAY (~$18M over 12 months). Bought RAY is held in a wallet, not burned; pace swings month to month."},
   MORPHO:{inf:17.5, ry:0, infNote:"Insider/investor vesting ~11.6M MORPHO/month to 2028. Trackers disagree on size and end date (range 15–20%).", ryNote:"Fee switch never activated (DefiLlama token rights, 2026)."},
   MEGA:{inf:8, ry:0, infNote:"Not verifiable: 53% of supply unlocks on KPI milestones, not dates; team/investor terms unpublished. On an ~11% float, it could be far higher.", ryNote:"One buyback (May 2026) funded by USDm yield, size undisclosed. USDm shrank from ~$358M to ~$20M, so the ceiling is ≤1%/yr."},
   TRX:{inf:0.5, ry:1, infNote:"Issuance exceeded burns in Q1–Q3 2026 (TRON DAO / Messari quarterly data).", ryNote:"Fee burns only (~1B TRX/yr). Staking rewards are new issuance and are not counted."},
-  KNTQ:{inf:50, ry:2.2, infNote:"Insider vesting (~12.9M KNTQ/month, 31% of supply over 24 months) starts after the Nov 27, 2026 cliff, on ~324M circulating. The Oct 2026 jump was the 50M kPoints claim.", ryNote:"70% of protocol revenue + validator commission buy KNTQ, sent to the Hyperliquid Assistance Fund (KIP-5, effectively burned). Elysium (50% of sequencer revenue) and Oku pledges added in Nov 2026."},
+  KNTQ:{inf:50, ry:2.2, infNote:"Insider vesting (~12.9M KNTQ/month, 31% of supply over 24 months) started after the Nov 27, 2026 cliff (DefiLlama: first tranche Nov 27; Tokenomist: Dec 27), on ~330M circulating.", ryNote:"70% of protocol revenue + validator commission buy KNTQ, sent to the Hyperliquid Assistance Fund (KIP-5, effectively burned). Elysium (50% of sequencer revenue) and Oku pledges added in Nov 2026."},
   LDO:{inf:0, ry:0, infNote:"Fully unlocked; only DAO treasury spending could add supply.", ryNote:"NEST buyback is live but only triggers above $40M/yr revenue — nothing bought as of mid-Oct 2026."},
   LIT:{inf:55, ry:5, infNote:"Team/investor cliff Dec 27, 2026 (no lump sum), then ~13.9M LIT/month on ~250M circulating.", ryNote:"Buybacks from trading revenue, burned (~$35M over 12 months). Revenue rose Aug–Oct 2026; buyback size is set by the company."},
   DRV:{inf:12, ry:1, infNote:"Not verifiable: trackers disagree on remaining vesting (to 2029 or 2031) and circulating supply. Staking emissions alone are <1%/yr.", ryNote:"50% of fees → weekly buybacks since Oct 2026 (DIP passed Oct 5). DefiLlama shows 0 since Oct 29: a tracking gap after the V3 migration, not a pause."},
@@ -2000,9 +2008,9 @@ function arcaStaticYield(a){ const e=ARCA_SUPPLY_YIELD[a.id]; return e&&e.ry!=nu
 
 // ── Unlock schedules (manual, verified every 2 weeks — DefiLlama's unlock API is paid) ──
 //   events  : discrete unlocks / cliffs {date, amount (tokens), cat, label}
-//   monthly : linear vesting {from:'YYYY-MM', to:'YYYY-MM', amount (tokens per month), cat, label}
+//   monthly : linear vesting {from:'YYYY-MM', to:'YYYY-MM' = the schedule's real end (2028-12 = open-ended emissions), amount (tokens per month), cat, label}
 //   cat     : insiders (team, investors) · community (ecosystem, airdrop, treasury) · emissions (staking / mining rewards)
-const ARCA_UNLOCKS_ASOF = "2026-11-16"; // date the manual tables (ARCA_UNLOCKS, ARCA_SUPPLY_YIELD, ARCA_TOKEN_DESIGN) were last verified
+const ARCA_UNLOCKS_ASOF = "2026-11-27"; // date the manual tables (ARCA_UNLOCKS, ARCA_SUPPLY_YIELD, ARCA_TOKEN_DESIGN) were last verified
 // Freshness of the manual tables: amber after 21 days, red after 42 (they are meant to be re-checked every two weeks)
 function manualFreshness(){
   const days=Math.floor((Date.now()-new Date(ARCA_UNLOCKS_ASOF+'T00:00:00Z'))/864e5);
@@ -2013,23 +2021,23 @@ const ARCA_UNLOCKS = {
   HYPE:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 9916667, "cat": "insiders", "label": "Core contributors vesting (ceiling, released on the 6th)"}], "confidence": "med", "note": "Ceiling from the whitepaper vesting (238M over 24 months). The team claims at its discretion: ~180K of 9.92M claimed on Nov 6, 2026."},
   JUP:{"events": [], "monthly": [], "confidence": "med", "note": "No scheduled unlocks since the Feb 2026 Net-Zero vote (team vesting ended, reserve paused, Jupuary cancelled). A new DAO vote could change this."},
   UNI:{"events": [{"date": "2027-01-01", "amount": 5000000, "cat": "insiders", "label": "Growth budget tranche to Uniswap Labs"}, {"date": "2027-04-01", "amount": 5000000, "cat": "insiders", "label": "Growth budget tranche to Uniswap Labs"}, {"date": "2027-07-01", "amount": 5000000, "cat": "insiders", "label": "Growth budget tranche to Uniswap Labs"}, {"date": "2027-10-01", "amount": 5000000, "cat": "insiders", "label": "Growth budget tranche to Uniswap Labs"}], "monthly": [], "confidence": "med", "note": "Original vesting ended in 2024. The 20M UNI/yr budget is paid quarterly (exact days approximate). Treasury grants are not modeled."},
-  AAVE:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 4563, "cat": "emissions", "label": "stkAAVE safety rewards (150 AAVE/day)"}], "confidence": "med", "note": "Only stkAAVE rewards (150 AAVE/day, Aug 2026 rate); governance can change it every quarter. Other reserve spending is not modeled."},
-  PUMP:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 4166666667, "cat": "insiders", "label": "Team linear vesting"}, {"from": "2026-11", "to": "2027-10", "amount": 2708333333, "cat": "insiders", "label": "Investor linear vesting"}], "confidence": "med", "note": "After the Jul 2026 cliff, the remaining team and investor tokens vest over 36 months. Actual claims have differed from the schedule."},
+  AAVE:{"events": [], "monthly": [{"from": "2026-11", "to": "2028-12", "amount": 4563, "cat": "emissions", "label": "stkAAVE safety rewards (150 AAVE/day)"}], "confidence": "med", "note": "Only stkAAVE rewards (150 AAVE/day, Aug 2026 rate); governance can change it every quarter. Other reserve spending is not modeled."},
+  PUMP:{"events": [], "monthly": [{"from": "2026-11", "to": "2029-07", "amount": 4166666667, "cat": "insiders", "label": "Team linear vesting"}, {"from": "2026-11", "to": "2029-07", "amount": 2708333333, "cat": "insiders", "label": "Investor linear vesting"}], "confidence": "med", "note": "After the Jul 2026 cliff, the remaining team and investor tokens vest over 36 months. Actual claims have differed from the schedule."},
   ONDO:{"events": [{"date": "2027-01-18", "amount": 792000000, "cat": "community", "label": "Annual cliff: ecosystem growth"}, {"date": "2027-01-18", "amount": 918223118, "cat": "insiders", "label": "Annual cliff: protocol development + private sales"}], "monthly": [], "confidence": "med", "note": "1.71B per DefiLlama / Tokenomics.com; Tokenomist says 1.94B. The split between groups is estimated."},
-  MET:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 4722222, "cat": "community", "label": "Ecosystem reserve linear vesting"}, {"from": "2026-11", "to": "2027-10", "amount": 2500000, "cat": "insiders", "label": "Team linear vesting"}], "confidence": "med", "note": "72-month linear vesting to Oct 2031. Reserve spending is discretionary."},
-  ASTER:{"events": [], "monthly": [{"from": "2027-10", "to": "2027-10", "amount": 10000000, "cat": "insiders", "label": "Team linear vesting (after the Sep 17, 2027 cliff)"}, {"from": "2026-11", "to": "2027-10", "amount": 1950000, "cat": "emissions", "label": "Staking rewards (450K per weekly epoch)"}], "confidence": "med", "note": "Team cliff extended to Sep 17, 2027 (docs), then 10M/month for 40 months, reduced by the 1:1 burns that match each buyback."},
+  MET:{"events": [], "monthly": [{"from": "2026-11", "to": "2031-10", "amount": 4722222, "cat": "community", "label": "Ecosystem reserve linear vesting"}, {"from": "2026-11", "to": "2031-10", "amount": 2500000, "cat": "insiders", "label": "Team linear vesting"}], "confidence": "med", "note": "72-month linear vesting to Oct 2031. Reserve spending is discretionary."},
+  ASTER:{"events": [], "monthly": [{"from": "2027-10", "to": "2031-01", "amount": 10000000, "cat": "insiders", "label": "Team linear vesting (after the Sep 17, 2027 cliff)"}, {"from": "2026-11", "to": "2028-12", "amount": 1950000, "cat": "emissions", "label": "Staking rewards (450K per weekly epoch)"}], "confidence": "med", "note": "Team cliff extended to Sep 17, 2027 (docs), then 10M/month for 40 months, reduced by the 1:1 burns that match each buyback."},
   SYRUP:{"events": [], "monthly": [], "confidence": "med", "note": "No scheduled unlocks: staking emissions ended and supply reached its Sep 2026 target. ~100M non-circulating tokens could be spent by the DAO."},
-  AERO:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 13380000, "cat": "emissions", "label": "Revenue-capped pool emissions (estimate)"}], "confidence": "low", "note": "Emissions depend on pool revenue since the Oct 22, 2026 merger (~8%/yr of supply, hard cap 20%/yr). The monthly figure is an estimate."},
-  PENDLE:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 47000, "cat": "emissions", "label": "Liquidity incentives (estimate)"}], "confidence": "low", "note": "Vesting is over; incentive emissions fell ~92% in 2026. The monthly figure comes from a reported ~0.2%/yr rate."},
-  ENA:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 93750000, "cat": "insiders", "label": "Core contributors vesting (to Mar 2028)"}, {"from": "2026-11", "to": "2027-10", "amount": 40625000, "cat": "community", "label": "Foundation release (to Apr 2028)"}], "confidence": "high", "note": "Remaining investor unlocks were all released early on Oct 5, 2026. The ecosystem pool (28%) has no fixed schedule and is not included."},
-  RAY:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 158333, "cat": "emissions", "label": "Mining reserve emissions"}], "confidence": "med", "note": "All vesting ended in 2024; only ~1.9M RAY/yr of farm emissions, depending on active reward programs."},
-  MORPHO:{"events": [{"date": "2026-11-20", "amount": 1000000, "cat": "insiders", "label": "Market maker allocation"}], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 6333333, "cat": "insiders", "label": "Founders linear vesting (to Nov 2027)"}, {"from": "2026-11", "to": "2027-10", "amount": 2791667, "cat": "insiders", "label": "Strategic partners linear vesting"}], "confidence": "low", "note": "From the 2026 whitepaper; trackers disagree. Early contributors, reserves and DAO treasury have no fixed schedule and are not included."},
+  AERO:{"events": [], "monthly": [{"from": "2026-11", "to": "2028-12", "amount": 13380000, "cat": "emissions", "label": "Revenue-capped pool emissions (estimate)"}], "confidence": "low", "note": "Emissions depend on pool revenue since the Oct 22, 2026 merger (~8%/yr of supply, hard cap 20%/yr). The monthly figure is an estimate."},
+  PENDLE:{"events": [], "monthly": [{"from": "2026-11", "to": "2028-12", "amount": 47000, "cat": "emissions", "label": "Liquidity incentives (estimate)"}], "confidence": "low", "note": "Vesting is over; incentive emissions fell ~92% in 2026. The monthly figure comes from a reported ~0.2%/yr rate."},
+  ENA:{"events": [], "monthly": [{"from": "2026-11", "to": "2028-03", "amount": 93750000, "cat": "insiders", "label": "Core contributors vesting (to Mar 2028)"}, {"from": "2026-11", "to": "2028-04", "amount": 40625000, "cat": "community", "label": "Foundation release (to Apr 2028)"}], "confidence": "high", "note": "Remaining investor unlocks were all released early on Oct 5, 2026. The ecosystem pool (28%) has no fixed schedule and is not included."},
+  RAY:{"events": [], "monthly": [{"from": "2026-11", "to": "2028-12", "amount": 158333, "cat": "emissions", "label": "Mining reserve emissions"}], "confidence": "med", "note": "All vesting ended in 2024; only ~1.9M RAY/yr of farm emissions, depending on active reward programs."},
+  MORPHO:{"events": [{"date": "2026-11-20", "amount": 1000000, "cat": "insiders", "label": "Market maker allocation"}], "monthly": [{"from": "2026-11", "to": "2027-11", "amount": 6333333, "cat": "insiders", "label": "Founders linear vesting (to Nov 2027)"}, {"from": "2026-11", "to": "2027-11", "amount": 2791667, "cat": "insiders", "label": "Strategic partners linear vesting"}], "confidence": "low", "note": "From the 2026 whitepaper; trackers disagree. Early contributors, reserves and DAO treasury have no fixed schedule and are not included."},
   MEGA:{"events": [{"date": "2027-04-30", "amount": 132640000, "cat": "insiders", "label": "1-year cliff: team, investors, Echo round"}], "monthly": [], "confidence": "low", "note": "53% of supply unlocks only on KPI milestones (no dates). The monthly rate after the Apr 2027 cliff is not published."},
-  TRX:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 119136000, "cat": "emissions", "label": "Block + voting rewards (gross)"}], "confidence": "high", "note": "Gross issuance; fee burns offset most of it (net ~+0.5%/yr in 2026). The SR committee can change the rates."},
-  KNTQ:{"events": [], "monthly": [{"from": "2026-12", "to": "2027-10", "amount": 12916667, "cat": "insiders", "label": "Core contributors + investors monthly tranches"}], "confidence": "med", "note": "1-year cliff ends Nov 27, 2026 (docs), then 24 monthly tranches; DefiLlama dates the first one earlier. Growth and Foundation pools (40%) have no schedule."},
+  TRX:{"events": [], "monthly": [{"from": "2026-11", "to": "2028-12", "amount": 119136000, "cat": "emissions", "label": "Block + voting rewards (gross)"}], "confidence": "high", "note": "Gross issuance; fee burns offset most of it (net ~+0.5%/yr in 2026). The SR committee can change the rates."},
+  KNTQ:{"events": [], "monthly": [{"from": "2026-12", "to": "2028-11", "amount": 12916667, "cat": "insiders", "label": "Core contributors + investors monthly tranches"}], "confidence": "med", "note": "1-year cliff ended Nov 27, 2026, then 24 monthly tranches to late 2028 (DefiLlama dates the first on Nov 27, Tokenomist on Dec 27). Growth and Foundation pools (40%) have no schedule."},
   LDO:{"events": [], "monthly": [], "confidence": "high", "note": "Fully vested since 2024; only discretionary DAO treasury spending could add supply."},
-  LIT:{"events": [], "monthly": [{"from": "2027-01", "to": "2027-10", "amount": 13888889, "cat": "insiders", "label": "Team + investors linear vesting after the Dec 27 cliff"}], "confidence": "med", "note": "Cliff ends Dec 27, 2026 with no lump sum, then linear vesting to late 2029. The ecosystem pool (25%) has no published schedule."},
-  DRV:{"events": [], "monthly": [{"from": "2026-11", "to": "2027-10", "amount": 4791667, "cat": "insiders", "label": "Core contributors vesting"}, {"from": "2026-11", "to": "2027-10", "amount": 433333, "cat": "emissions", "label": "Staking rewards"}, {"from": "2026-11", "to": "2027-10", "amount": 216667, "cat": "emissions", "label": "Trading incentives"}], "confidence": "med", "note": "Strategic allocation finished vesting in Oct 2026. Foundation and DAO treasury spending are unscheduled."},
+  LIT:{"events": [], "monthly": [{"from": "2027-01", "to": "2029-12", "amount": 13888889, "cat": "insiders", "label": "Team + investors linear vesting after the Dec 27 cliff"}], "confidence": "med", "note": "Cliff ends Dec 27, 2026 with no lump sum, then linear vesting to late 2029. The ecosystem pool (25%) has no published schedule."},
+  DRV:{"events": [], "monthly": [{"from": "2026-11", "to": "2029-06", "amount": 4791667, "cat": "insiders", "label": "Core contributors vesting"}, {"from": "2026-11", "to": "2028-12", "amount": 433333, "cat": "emissions", "label": "Staking rewards"}, {"from": "2026-11", "to": "2028-12", "amount": 216667, "cat": "emissions", "label": "Trading incentives"}], "confidence": "med", "note": "Strategic allocation finished vesting in Oct 2026. Foundation and DAO treasury spending are unscheduled."},
   PONS:{"events": [], "monthly": [], "confidence": "med", "note": "Fixed 1B supply with no published vesting; ~33% burned. Team or treasury allocations were never disclosed."},
   SKY:{"events": [], "monthly": [], "confidence": "med", "note": "No new SKY minted; since Aug 2026 staking rewards are paid with SKY bought on the market. Governance can change this."}
 };
@@ -2073,6 +2081,31 @@ function arcaUnlockMonths(a, m){
   return {buckets, circ, total:buckets.reduce((s,b)=>s+b.amt,0), note:u.note||'', confidence:u.confidence||'low'};
 }
 const fmtTok=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v.toFixed(0);
+let marketRegime=null;
+async function fetchMarketRegime(){
+  try{
+    const d=await cachedFetch('https://stablecoins.llama.fi/stablecoincharts/all',3600);
+    const pts=(Array.isArray(d)?d:[]).map(x=>[x.date*1000, x.totalCirculatingUSD?.peggedUSD||0]).filter(x=>x[1]>0);
+    const at=ms=>{ const v=pts.filter(x=>x[0]<=ms); return v.length?v[v.length-1][1]:null; };
+    const last=pts[pts.length-1];
+    marketRegime={ stableNow:last?.[1]||null, stableTs:last?.[0]||null, stable30:at((last?.[0]||0)-30*864e5), stable90:at((last?.[0]||0)-90*864e5) };
+  }catch(e){ console.warn('Market regime (stablecoins):',e.message); marketRegime={}; }
+}
+function renderMarketRegime(){
+  const el=document.getElementById('arca-regime'); if(!el) return;
+  const r=marketRegime||{}, pct=(a,b)=>(a&&b)?(a/b-1)*100:null;
+  const s30=pct(r.stableNow,r.stable30), s90=pct(r.stableNow,r.stable90);
+  let btc=null;
+  if(btcPxHistory?.length>=200){ const px=btcPxHistory.map(p=>p[1]), now=px[px.length-1], ma=px.slice(-200).reduce((x,y)=>x+y,0)/200; btc={now, ma, dev:(now/ma-1)*100}; }
+  const liq = s30==null?0 : s30>1?1 : s30<-1?-1 : 0, trend = btc==null?0 : btc.dev>0?1 : -1;
+  const [lab,col]= (s30==null&&btc==null)?['Unavailable','#3a5a70'] : liq+trend>=2?['Risk-on','#00d98b'] : liq+trend<=-2?['Risk-off','#ff3d5a'] : liq<0||trend<0?['Cautious','#f0b840'] : ['Neutral','#7a9ab0'];
+  const f=v=>v==null?'—':(v>0?'+':'')+v.toFixed(1)+'%', c=v=>v==null?'#3a5a70':v>1?'#00d98b':v<-1?'#ff3d5a':'#f0b840';
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><span style="font-size:12px;font-weight:700;color:${col};border:1px solid ${col}55;background:${col}14;border-radius:4px;padding:2px 10px">${lab}</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:10px;color:#7a9ab0">
+      <div>Stablecoin supply<br><b style="color:#b8ccd8;font-size:12px">${r.stableNow?fmtCompact(r.stableNow):'—'}</b><br>30d <b style="color:${c(s30)}">${f(s30)}</b> · 90d <b style="color:${c(s90)}">${f(s90)}</b></div>
+      <div>BTC vs 200-day avg<br><b style="color:#b8ccd8;font-size:12px">${btc?fmtCompact(btc.now):'—'}</b><br><b style="color:${btc?(btc.dev>0?'#00d98b':'#ff3d5a'):'#3a5a70'}">${btc?f(btc.dev):'—'}</b> vs ${btc?fmtCompact(btc.ma):'—'}</div>
+    </div>`;
+}
 function renderUnlockOverview(){
   const el=document.getElementById('arca-unlock-overview'); if(!el) return;
   const rows={}, recurring=[]; let months=null;
@@ -2191,7 +2224,7 @@ function renderDataHealth(){
     <div style="margin-top:6px;font-size:9px;color:#4a6a80">Counts every request made by this tab since it was opened. A failed direct call that succeeded through the proxy shows as a failure on the source and a success on the proxy.</div>`;
 }
 
-const DASH_BUILD = "2026-11-16-a"; // shown at the bottom of the home page to confirm which file is loaded
+const DASH_BUILD = "2026-12-01-a"; // shown at the bottom of the home page to confirm which file is loaded
 { const el=document.getElementById("home-build"); if(el) el.textContent="build "+DASH_BUILD; }
 let ichInterval = "4h";
 let ichParams = {tenkan:20, kijun:60, spanB:120, displacement:30};
@@ -3289,7 +3322,7 @@ async function fetchMtfBias(reqId=ichRequestId, myToken=selectedToken){
       const candles=await fetchBinanceCandles(myToken.binanceSymbol,tf,limit);
       if(isStale()) return;
       const p=candles[candles.length-1][4], ich=calcIchimoku(candles,ichParams);
-      if(!ich){ if(el){el.textContent=tf.toUpperCase()+" —";el.className="mtf-badge load";} continue; }
+      if(!ich){ if(el){el.textContent=tf.toUpperCase()+" —";el.className="mtf-badge load";} fullData[tf]={price:p,candles}; continue; } // too little history for Ichimoku: the feed still gets bars, ATR and Fibonacci
       const rsi=calcRSI(candles,14);
       const macdMtf=calcMACD(candles);
       const vwapMtf=calcVWAP(candles,tf);
@@ -3301,7 +3334,7 @@ async function fetchMtfBias(reqId=ichRequestId, myToken=selectedToken){
       const volTrend=calcVolumeTrend(candles);
       const pivots=calcHorizontalPivots(candles,p,tf);
       const techScore=calcTechnicalScore(bb,adx,stochRsi,volTrend);
-      fullData[tf]={price:p,ich,rsi,macd:macdMtf,vwap:vwapMtf,bb,adx,stochRsi,volTrend,pivots,techScore,conf};
+      fullData[tf]={price:p,ich,rsi,macd:macdMtf,vwap:vwapMtf,bb,adx,stochRsi,volTrend,pivots,techScore,conf,candles};
       if(el){
         el.textContent=`${tf.toUpperCase()} ${conf.score}`;
         el.className=`mtf-badge ${conf.bias==="BULLISH"?"bull":conf.bias==="BEARISH"?"bear":"neut"}`; // per-TF thresholds (v5)
@@ -3587,6 +3620,23 @@ const _mcHistCache = {};
 let _cgActive = 0; const _cgQueue = [];
 function _cgSlot(){ return new Promise(res=>{ const go=()=>{ _cgActive++; res(); }; _cgActive<3 ? go() : _cgQueue.push(go); }); }
 function _cgRelease(){ _cgActive--; const next=_cgQueue.shift(); if(next) next(); }
+// Beta vs BTC from daily log returns over the last 90 days (CoinGecko prices already fetched for the relative valuation)
+let btcPxHistory=null;
+async function fetchBtcHistory(){ // daily BTC closes from Binance (same candle path as the Ichimoku page) — keeps CoinGecko's rate limit for the tokens
+  try{ const c=await fetchBinanceCandles('BTCUSDT','1d',210); btcPxHistory=c.map(k=>[Math.min(k[0]+864e5, Date.now()), k[4]]); /* keyed at close time, like CoinGecko's 00:00 UTC daily points */ }catch(e){ console.warn('BTC history:',e.message); btcPxHistory=null; }
+}
+function calcBetaVsBtc(cgId){
+  const px=_mcHistCache[cgId]?.px; if(!px||!btcPxHistory) return null;
+  const day=ms=>Math.floor(ms/864e5), b={};
+  btcPxHistory.forEach(p=>{ b[day(p[0])]=p[1]; });
+  const t={}; px.forEach(p=>{ t[day(p[0])]=p[1]; });
+  const days=Object.keys(t).map(Number).filter(d=>b[d]&&b[d-1]&&t[d-1]).sort((x,y)=>x-y).slice(-90);
+  if(days.length<30) return null;
+  const rt=days.map(d=>Math.log(t[d]/t[d-1])), rb=days.map(d=>Math.log(b[d]/b[d-1]));
+  const mt=rt.reduce((x,y)=>x+y,0)/rt.length, mb=rb.reduce((x,y)=>x+y,0)/rb.length;
+  let cov=0, vb=0; rt.forEach((r,i)=>{ cov+=(r-mt)*(rb[i]-mb); vb+=(rb[i]-mb)**2; });
+  return vb>0 ? { beta:cov/vb, n:days.length } : null;
+}
 async function fetchMcHistory(cgId, days=120){
   const hit=_mcHistCache[cgId];
   if(hit && Date.now()-hit.ts < 6*3600e3) return hit.data;
@@ -3597,7 +3647,7 @@ async function fetchMcHistory(cgId, days=120){
     const j=await r.json();
     const data=(j.market_caps||[]).filter(pt=>pt[1]>0);
     if(!data.length) throw new Error('CoinGecko history empty');
-    _mcHistCache[cgId]={ts:Date.now(), data};
+    _mcHistCache[cgId]={ts:Date.now(), data, px:(j.prices||[]).filter(pt=>pt[1]>0)};
     return data;
   } finally { _cgRelease(); }
 }
@@ -3860,10 +3910,10 @@ async function fetchArcaData(){
   }));
 
   // Relative valuation: rebuild each token's 90d multiple history from live data (CoinGecko calls are throttled)
-  await Promise.allSettled(ARCA_ASSETS.map(a=>fetchArcaRelHistory(a)));
+  await Promise.allSettled([...ARCA_ASSETS.map(a=>fetchArcaRelHistory(a)), fetchBtcHistory(), fetchMarketRegime()]);
 
   updateSourceUI();
-  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderPriceVsFund();renderUnlockOverview();}catch(e){console.error('renderArcaGrid error:',e);document.getElementById('arca-grid').innerHTML='<div style="color:#ff3d5a;padding:20px;text-align:center">Render error: '+e.message+'</div>';}
+  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderPriceVsFund();renderUnlockOverview();renderMarketRegime();}catch(e){console.error('renderArcaGrid error:',e);document.getElementById('arca-grid').innerHTML='<div style="color:#ff3d5a;padding:20px;text-align:center">Render error: '+e.message+'</div>';}
   const states=ARCA_ASSETS.map(a=>calcDynamicMetrics(a).liveState);
   arcaHealth={ total:ARCA_ASSETS.length, ts:Date.now(),
     revLive:ARCA_ASSETS.filter(a=>calcDynamicMetrics(a).revIsLive).map(a=>a.id),
@@ -4205,14 +4255,19 @@ function accrualLabel(level){if(level==='hardcoded')return{text:'Hardcoded',colo
 // ── Dorman Token Investability Matrix (Arca, "The List of Investable Tokens Is Very Short", Apr 2026) ──
 //   axis 1 — project success : live total fees ≥ DORMAN_SUCCESS_MIN_FEES (30d × 12), unless overridden in ARCA_TOKEN_DESIGN
 //   axis 2 — token design    : ARCA_TOKEN_DESIGN (qualitative, sourced)
+const DORMAN_STRONG_YIELD = 2; // % real yield: below it a good design counts as "weak capture" (display only)
 function arcaDorman(a, m){
   const t=ARCA_TOKEN_DESIGN[a.id]||{design:'bad', src:'not classified', note:''};
   const feesAnn=m?.feesAnn30d>0 ? m.feesAnn30d : (m?.revAnn30d||0);
   const success = t.success!=null ? t.success : feesAnn>=DORMAN_SUCCESS_MIN_FEES;
-  const good = t.design==='good';
+  // "Active now": a good design only counts while its mechanism actually runs (paused or not yet active → poor for now)
+  const inactive = t.paused ? 'paused' : t.pending ? 'pending' : null;
+  const good = t.design==='good' && !inactive;
   const q = success ? (good?1:3) : (good?2:4);
   const meta={1:['Investable','#00d98b'],2:['Emerging','#3d8bff'],3:['Value trap','#f0b840'],4:['Speculation','#ff3d5a']}[q];
-  return { q, label:meta[0], color:meta[1], success, good, feesAnn, t };
+  const ry = m?.liveRealYield!=null ? m.liveRealYield : arcaStaticYield(a);
+  const capture = !good ? null : (ry!=null && ry>=DORMAN_STRONG_YIELD ? 'strong' : 'weak');
+  return { q, label:meta[0], color:meta[1], success, good, feesAnn, t, inactive, capture, ry };
 }
 
 // ── Dorman Quadrant Matrix render ────────────────────────────────────────────
@@ -4230,10 +4285,10 @@ function renderDormanMatrix(){
     const m=calcDynamicMetrics(a);
     if(m.dataCompleteness<0.4) return null; // not enough data loaded yet
     const d=arcaDorman(a,m);
-    return{ id:a.id, q:d.q, pending:!!d.t.pending, tip:`${a.id}: fees ${d.feesAnn>0?fmtCompact(d.feesAnn)+'/yr':'n/a'}${d.t.successNote?' ('+d.t.successNote+')':''} · ${d.good?'good':'poor'} design — ${d.t.note} [${d.t.src}]` };
+    return{ id:a.id, q:d.q, inactive:d.inactive, capture:d.capture, tip:`${a.id}: fees ${d.feesAnn>0?fmtCompact(d.feesAnn)+'/yr':'n/a'}${d.t.successNote?' ('+d.t.successNote+')':''} · ${d.inactive?'good design but mechanism '+d.inactive+' → counted as poor for now':(d.good?'good':'poor')+' design'}${d.capture?' · '+d.capture+' capture (real yield '+(d.ry!=null?d.ry.toFixed(1)+'%':'n/a')+')':''} — ${d.t.note} [${d.t.src}]` };
   }).filter(Boolean);
 
-  listEl.innerHTML='';
+  listEl.innerHTML=''; listEl.style.display='none';
 
   if(!pts.length){
     svgEl.innerHTML='<div style="font-size:10px;color:#3a5a70;text-align:center;padding:20px">Load ARCA data to populate the map.</div>';
@@ -4251,7 +4306,7 @@ function renderDormanMatrix(){
   const box=q=>{
     const[num,label,color,sub]=meta[q];
     const chips=groups[q].length
-      ? groups[q].map(p=>`<span title="${p.tip.replace(/"/g,'&quot;')}" style="display:inline-block;background:${color}14;border:1px solid ${color}44;color:${color};border-radius:4px;padding:3px 8px;font-size:10px;font-weight:600;margin:2px;cursor:help">${p.id}${p.pending?'<sup style="font-size:7px;color:#f0b840">*</sup>':''}</span>`).join('')
+      ? groups[q].sort((x,y)=>(x.capture==='weak')-(y.capture==='weak')).map(p=>`<span title="${p.tip.replace(/"/g,'&quot;')}" onclick="const d=document.getElementById('dorman-matrix-list');d.style.display='block';d.textContent=this.title" style="display:inline-block;background:${color}14;border:1px ${p.capture==='weak'?'dashed':'solid'} ${color}44;color:${color};opacity:${p.capture==='weak'?0.55:1};border-radius:4px;padding:3px 8px;font-size:10px;font-weight:600;margin:2px;cursor:pointer">${p.id}${p.inactive?`<sup style="font-size:7px;color:#f0b840"> ${p.inactive}</sup>`:''}</span>`).join('')
       : `<span style="color:#3a5a70;font-size:10px">\u2014</span>`;
     return`<div style="background:${color}0d;border:1px solid ${color}33;border-radius:8px;padding:12px">
       <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:2px">
@@ -4396,7 +4451,7 @@ function renderArcaGrid(){
     const dcPct=Math.round(m.dataCompleteness*100);
     const dcCol=dcPct>=70?'#00d98b':dcPct>=40?'#f0b840':'#ff3d5a';
     const dorman=arcaDorman(a,m);
-    const dormanBadgeHtml=`<span title="Dorman quadrant: ${dorman.label} — ${dorman.good?'good':'poor'} token design (${dorman.t.src})${dorman.t.pending?' · mechanism voted, not yet active':''}" style="background:${dorman.color}1a;border:1px solid ${dorman.color}44;color:${dorman.color};padding:1px 6px;border-radius:3px;font-size:8px;font-weight:700;letter-spacing:0.3px;white-space:nowrap">Q${dorman.q}${dorman.t.pending?' · pending':''}</span>`;
+    const dormanBadgeHtml=`<span title="Dorman quadrant: ${dorman.label} — ${dorman.inactive?'good design, mechanism '+dorman.inactive+' (counted as poor for now)':(dorman.good?'good':'poor')+' token design'} (${dorman.t.src})${dorman.capture?' · '+dorman.capture+' capture':''}" style="background:${dorman.color}1a;border:1px solid ${dorman.color}44;color:${dorman.color};padding:1px 6px;border-radius:3px;font-size:8px;font-weight:700;letter-spacing:0.3px;white-space:nowrap">Q${dorman.q}${dorman.inactive?' · '+dorman.inactive:dorman.capture==='weak'?' · weak':''}</span>`;
 
     const incidentBadgeHtml = a.activeIncident ? `
       <div style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:#1a0a00;border:1px solid #ff8c0055;border-radius:6px;margin-bottom:10px;animation:incidentPulse 3s ease-in-out infinite">
@@ -4462,6 +4517,8 @@ function renderArcaGrid(){
         <div class="arca-metric ${m.tvl>0?'arca-live':'arca-static'}"><div class="arca-metric-label">${tip("TVL","Sum of assets deposited in protocol smart contracts","Total Value Locked: measures capital trust.",m.tvl>1e9?"Strong capital base.":m.tvl>100e6?"Moderate TVL.":"Low TVL.")} ${m.tvl>0?'🟢':''}</div><div class="arca-metric-value" style="font-size:11px;color:#b8ccd8">${m.tvl>0?fmtCompact(m.tvl):a.staticTVL}</div></div>
         ${m.mcTvl!=null?`<div class="arca-metric ${m.mcIsLive?'arca-live':'arca-static'}"><div class="arca-metric-label">${tip("MC/TVL","Circ. MC ÷ TVL","Market cap relative to locked capital.",m.mcTvl<1?"Below 1x — potential deep value.":m.mcTvl<3?"1-3x — fair range.":"Above 3x — premium.")} ${m.mcIsLive?'🟢':'<span style="color:#ff8c00;font-size:7px">EST</span>'}</div><div class="arca-metric-value" style="color:${m.mcTvl<1?'#00d98b':m.mcTvl<3?'#f0b840':'#ff3d5a'}">${sf(m.mcTvl,2)}×</div></div>`:''}
         ${m.revTvl!=null?`<div class="arca-metric ${m.revIsLive?'arca-live':'arca-static'}"><div class="arca-metric-label">${tip("Rev/TVL","Annual Revenue ÷ TVL × 100","Capital efficiency.",m.revTvl>0.5?"High efficiency.":m.revTvl>0.1?"Moderate efficiency.":"Low efficiency.")} ${m.revIsLive?'🟢':qualityBadge(m.revSourceQuality)}</div><div class="arca-metric-value">${(m.revTvl*100).toFixed(1)}%</div></div>`:''}
+        ${(()=>{ const bt=a.coingeckoId?calcBetaVsBtc(a.coingeckoId):null; if(!bt) return '';
+          return `<div class="arca-metric arca-live"><div class="arca-metric-label">${tip('Beta vs BTC (90d)','Cov(token, BTC) ÷ Var(BTC), daily log returns, last 90 days (CoinGecko)','How much the token tends to move when BTC moves. 1.0× = same as BTC.',bt.beta>2?'High beta: Arca notes revenue tokens have fallen 2–3× more than BTC on crash weekends.':bt.beta>1?'Moves more than BTC.':'Moves less than BTC.')} 🟢</div><div class="arca-metric-value" style="color:${bt.beta>2?'#ff8c00':bt.beta>1.3?'#f0b840':'#b8ccd8'}">${bt.beta.toFixed(2)}×</div><div class="arca-metric-sub">risk info · not in the score</div></div>`; })()}
         `}
       </div>
       <!-- Model Assumptions: short verified numbers + peer rank; explanations behind "+" -->
@@ -4898,15 +4955,72 @@ function exportIchimokuPage(){
 // ── Multi-timeframe export: 4H + 1D + 1W in one JSON, for a single AI analysis pass ──
 // Reuses whatever fetchMtfBias() has already cached (mtfFullData) rather than re-fetching;
 // if it hasn't run yet or the cache is stale for the current token, it runs it fresh first.
+// ── Feed extras: recent OHLC bars, ATR %, automatic Fibonacci on the last major swing, bearish conviction ──
+const FEED_TF_MS={'4h':144e5,'1d':864e5,'1w':6048e5};
+const FEED_BARS={'4h':6,'1d':10,'1w':4};
+function feedATR(c){ // 14-period average true range, same formula as calcIchimoku
+  if(!c||c.length<2) return null; let s=0,n=0;
+  for(let i=Math.max(1,c.length-14);i<c.length;i++){ s+=Math.max(c[i][2]-c[i][3],Math.abs(c[i][2]-c[i-1][4]),Math.abs(c[i][3]-c[i-1][4])); n++; }
+  return n?s/n:null;
+}
+function feedBars(candles, tf){
+  const n=FEED_BARS[tf]||6, step=FEED_TF_MS[tf];
+  return candles.slice(-n).map(c=>({ t:new Date(c[0]).toISOString(), o:c[1], h:c[2], l:c[3], c:c[4], v:c[5], closed:c[0]+step<=Date.now() }));
+}
+// Zigzag on highs/lows: a pivot is confirmed once price reverses by at least `thr` from the running extreme
+function zigzagPivots(c, thr){
+  const piv=[]; let mode=0, hiI=0, loI=0;
+  for(let i=1;i<c.length;i++){
+    const h=c[i][2], l=c[i][3];
+    if(mode===0){
+      if(h>c[hiI][2]) hiI=i; if(l<c[loI][3]) loI=i;
+      if(c[hiI][2]-c[loI][3]>=thr){ if(hiI>loI){ piv.push({type:'low',i:loI}); mode=1; } else { piv.push({type:'high',i:hiI}); mode=-1; } }
+    } else if(mode===1){            // up leg: track the highest high since the last low
+      if(h>=c[hiI][2]) hiI=i;
+      if(c[hiI][2]-l>=thr){ piv.push({type:'high',i:hiI}); mode=-1; loI=i; }
+    } else {                        // down leg: track the lowest low since the last high
+      if(l<=c[loI][3]) loI=i;
+      if(h-c[loI][3]>=thr){ piv.push({type:'low',i:loI}); mode=1; hiI=i; }
+    }
+  }
+  return piv;
+}
+// Last confirmed swing (two latest zigzag pivots, threshold = 3 × ATR of the timeframe)
+function feedFib(candles, atr){
+  if(!candles?.length||!(atr>0)) return null;
+  const piv=zigzagPivots(candles, 3*atr);
+  if(piv.length<2) return null;
+  const a=piv[piv.length-2], b=piv[piv.length-1];
+  const hiP=a.type==='high'?a:b, loP=a.type==='low'?a:b;
+  const H=candles[hiP.i][2], L=candles[loP.i][3], R=H-L, dir=b.type==='low'?'down':'up';
+  const rd=v=>+v.toPrecision(8);
+  const ret={}, ext={};
+  [0.236,0.382,0.5,0.618,0.786].forEach(r=>{ ret[String(r)]=rd(dir==='down'? L+R*r : H-R*r); });
+  [1.272,1.414,1.618,2.0].forEach(e=>{ ext[e===2?'2.0':String(e)]=rd(dir==='down'? H-R*e : L+R*e); });
+  return { swing:{ dir, high:{price:H, t:new Date(candles[hiP.i][0]).toISOString()}, low:{price:L, t:new Date(candles[loP.i][0]).toISOString()} },
+           levels:{ ret, ext } };
+}
+// Bearish conviction across timeframes: weights 1 (4H), 2 (1D), 3 (1W); a TF is bearish when its confluence score < 40
+function feedConviction(data){
+  const bear={};
+  ['4h','1d','1w'].forEach(tf=>{ const sc=data[tf]?.conf?.score; bear[tf]= sc==null?null:sc<40; });
+  const score=(bear['4h']?1:0)+(bear['1d']?2:0)+(bear['1w']?3:0);
+  let cls=score<=1?'C1':score<=3?'C2':'C3';
+  const cap=bear['1w']===false;
+  if(cap&&cls==='C3') cls='C2';
+  const w=data['1w']?.candles, last=w?.[w.length-1];
+  return { bear, score, class:cls, cap, oneWeekBarClosed: last? last[0]+FEED_TF_MS['1w']<=Date.now() : null };
+}
+
 async function exportIchimokuAllTF(){
   const btn=document.getElementById('ich-export-all-status');
   if(btn) btn.textContent='Building…';
   try{
     if(!mtfFullData || mtfFullData.token!==selectedToken.name) await fetchMtfBias();
     if(!mtfFullData || !mtfFullData.data){ if(btn) btn.textContent='⚠ No data'; return; }
-    const tfShape=(tfd)=>{
+    const tfShape=(tfd,tf)=>{
       if(!tfd) return null;
-      const {ich,rsi,macd,vwap,bb,adx,stochRsi,volTrend,pivots,techScore,conf,price}=tfd;
+      const {ich,rsi,macd,vwap,bb,adx,stochRsi,volTrend,pivots,techScore,conf,price,candles}=tfd;
       return{
         price,
         tenkan:ich?.tenkan??null, kijun:ich?.kijun??null, senkouA:ich?.spanAFuture??null, senkouB:ich?.spanBFuture??null,
@@ -4924,6 +5038,9 @@ async function exportIchimokuAllTF(){
         horizontalPivots:pivots||[],
         confluenceScore:conf?.score??null, bias:conf?.bias??null,
         technicalScore:techScore?{score:techScore.score,bias:techScore.bias}:null,
+        bars:candles?feedBars(candles,tf):null,
+        atrPct:((ich?.atr??feedATR(candles))&&price)?+((ich?.atr??feedATR(candles))/price*100).toFixed(2):null,
+        fib:candles?feedFib(candles,ich?.atr??feedATR(candles)):null,
       };
     };
     const exportData={
@@ -4931,10 +5048,11 @@ async function exportIchimokuAllTF(){
       timestamp:new Date().toISOString(),
       params:{tenkan:ichParams.tenkan,kijun:ichParams.kijun,spanB:ichParams.spanB,displacement:ichParams.displacement},
       timeframes:{
-        '4h':tfShape(mtfFullData.data['4h']),
-        '1d':tfShape(mtfFullData.data['1d']),
-        '1w':tfShape(mtfFullData.data['1w']),
+        '4h':tfShape(mtfFullData.data['4h'],'4h'),
+        '1d':tfShape(mtfFullData.data['1d'],'1d'),
+        '1w':tfShape(mtfFullData.data['1w'],'1w'),
       },
+      conviction:feedConviction(mtfFullData.data),
     };
     console.log("ICHIMOKU_ALL_TF_EXPORT",exportData);
     window.__ICHIMOKU_EXPORT_ALL_TF__=exportData;
@@ -5017,7 +5135,7 @@ function cx(usd){
 function cxSym(){return arcaCurrency==='CHF'?'CHF ':'$';}
 
 function rerenderArca(){
-  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderPriceVsFund();renderUnlockOverview();}catch(e){console.error('Rerender error:',e);}
+  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderPriceVsFund();renderUnlockOverview();renderMarketRegime();}catch(e){console.error('Rerender error:',e);}
   try{renderArcaSummary();}catch(e){}
   try{renderDormanAlloc();}catch(e){}
 }
