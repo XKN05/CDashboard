@@ -1176,27 +1176,6 @@ tr:last-child td { border-bottom:none; }
     </div>
   </div>
 
-  <!-- Price vs Fundamentals -->
-  <div class="rev-chart-wrap">
-    <div class="rev-chart-header" onclick="var b=document.getElementById('pvf-body');b.style.display=b.style.display==='none'?'block':'none';this.querySelector('.pvfchv').textContent=b.style.display==='none'?'\u25b6':'\u25bc'">
-      <div style="width:28px;height:28px;border-radius:50%;background:#3d8bff18;color:#3d8bff;border:1px solid #3d8bff33;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">⇅</div>
-      <div>
-        <div style="font-size:10px;color:#3d8bff;letter-spacing:2px;text-transform:uppercase;font-weight:600">Price vs Fundamentals — 30 Days</div>
-        <div style="font-size:11px;color:#7a9ab0;margin-top:2px">Revenue trend vs price trend: where they diverge</div>
-      </div>
-      <span class="pvfchv" style="color:#3d8bff;font-size:14px;flex-shrink:0;margin-left:auto">▶</span>
-    </div>
-    <div id="pvf-body" style="display:none">
-      <div class="table-wrap">
-        <table style="font-size:11px">
-          <thead><tr><th>Asset</th><th class="r">Price 30d</th><th class="r" title="Last 30 complete days vs the 30 days before (daily average)">Revenue 30d</th><th class="r" title="Revenue change minus price change, in percentage points">Gap</th><th>Reading</th></tr></thead>
-          <tbody id="pvf-rows"><tr><td colspan="5" style="color:#3a5a70;text-align:center;padding:14px">Load ARCA data first</td></tr></tbody>
-        </table>
-      </div>
-      <div style="font-size:9px;color:#2e4a60;margin-top:8px;line-height:1.6">Descriptive only — not used in any score. Revenue = DefiLlama daily revenue (fees where the protocol reports no revenue series, marked <em>fees</em>), last 30 complete days vs the previous 30, daily averages. Price = CoinGecko 30d change. Launchpads and other volatile protocols swing a lot month to month. Not investment advice.</div>
-    </div>
-  </div>
-
   <!-- Sort + Source Status -->
   <div class="arca-sort-bar">
     <label style="font-size:9px;color:#3a5a70;text-transform:uppercase;letter-spacing:1px">Sort by</label>
@@ -2224,7 +2203,7 @@ function renderDataHealth(){
     <div style="margin-top:6px;font-size:9px;color:#4a6a80">Counts every request made by this tab since it was opened. A failed direct call that succeeded through the proxy shows as a failure on the source and a success on the proxy.</div>`;
 }
 
-const DASH_BUILD = "2026-12-01-a"; // shown at the bottom of the home page to confirm which file is loaded
+const DASH_BUILD = "2026-12-04-a"; // shown at the bottom of the home page to confirm which file is loaded
 { const el=document.getElementById("home-build"); if(el) el.textContent="build "+DASH_BUILD; }
 let ichInterval = "4h";
 let ichParams = {tenkan:20, kijun:60, spanB:120, displacement:30};
@@ -3913,7 +3892,7 @@ async function fetchArcaData(){
   await Promise.allSettled([...ARCA_ASSETS.map(a=>fetchArcaRelHistory(a)), fetchBtcHistory(), fetchMarketRegime()]);
 
   updateSourceUI();
-  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderPriceVsFund();renderUnlockOverview();renderMarketRegime();}catch(e){console.error('renderArcaGrid error:',e);document.getElementById('arca-grid').innerHTML='<div style="color:#ff3d5a;padding:20px;text-align:center">Render error: '+e.message+'</div>';}
+  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderUnlockOverview();renderMarketRegime();}catch(e){console.error('renderArcaGrid error:',e);document.getElementById('arca-grid').innerHTML='<div style="color:#ff3d5a;padding:20px;text-align:center">Render error: '+e.message+'</div>';}
   const states=ARCA_ASSETS.map(a=>calcDynamicMetrics(a).liveState);
   arcaHealth={ total:ARCA_ASSETS.length, ts:Date.now(),
     revLive:ARCA_ASSETS.filter(a=>calcDynamicMetrics(a).revIsLive).map(a=>a.id),
@@ -4049,7 +4028,6 @@ async function fetchArcaRelHistory(a){
   const d=arcaDynamic[a.id]; if(!d) return;
   d.relMedian=null; d.relStatus='history unavailable';
   const m=calcDynamicMetrics(a), basis=arcaRelBasis(a,m);
-  d.fundSeries=d.fees?.feesChart?.length ? {kind:'fees', data:d.fees.feesChart} : null; // default for Price vs Fundamentals
   if(!basis){ d.relStatus='no live multiple'; return; }
   if(!a.coingeckoId) return;
   let series=null;
@@ -4061,7 +4039,6 @@ async function fetchArcaRelHistory(a){
       try{ const r=await cachedFetch('https://api.llama.fi/summary/fees/'+sl+'?dataType=dailyRevenue',3600); if(r?.totalDataChart?.length) series=r.totalDataChart; }catch(e){}
     }
   }
-  if(series?.length) d.fundSeries={kind: basis==='rev'?'revenue':'fees', data:series};
   if(basis!=='override' && !series?.length) return;
   let mcHist;
   try{ mcHist=await fetchMcHistory(a.coingeckoId); }catch(e){ console.warn('ARCA relative history:',a.id,e.message); return; }
@@ -5135,7 +5112,7 @@ function cx(usd){
 function cxSym(){return arcaCurrency==='CHF'?'CHF ':'$';}
 
 function rerenderArca(){
-  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderPriceVsFund();renderUnlockOverview();renderMarketRegime();}catch(e){console.error('Rerender error:',e);}
+  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderUnlockOverview();renderMarketRegime();}catch(e){console.error('Rerender error:',e);}
   try{renderArcaSummary();}catch(e){}
   try{renderDormanAlloc();}catch(e){}
 }
@@ -5155,43 +5132,6 @@ function sectorBadge(sector){
 
 // ===================== PRICE VS FUNDAMENTALS =====================
 // Daily-average revenue of the last 30 complete days vs the 30 before; null if either window has < 25 days of data.
-function calcRevChange30(series){
-  if(!series?.length) return null;
-  const daily={}; series.forEach(pt=>{ daily[Math.floor(pt[0]/86400)]=+pt[1]||0; });
-  const last=Math.floor(Date.now()/864e5)-1; // today is incomplete
-  const win=(from,to)=>{ let sum=0,n=0; for(let k=from;k<=to;k++){ if(daily[k]!=null){ sum+=daily[k]; n++; } } return n>=25?sum/n:null; };
-  const cur=win(last-29,last), prev=win(last-59,last-30);
-  return (cur!=null&&prev>0) ? (cur/prev-1)*100 : null;
-}
-function pvfReading(rev, px){
-  const T=5; // ±5% = flat
-  if(rev>=T && px<=-T) return {text:'Fundamentals up, price down', color:'#00d98b'};
-  if(rev>=T)           return {text:'Fundamentals up, price following', color:'#3d8bff'};
-  if(rev<=-T && px>=T) return {text:'Price up, fundamentals down', color:'#ff3d5a'};
-  if(rev<=-T)          return {text:'Both down', color:'#ff8c00'};
-  return {text:'Fundamentals flat', color:'#7a9ab0'};
-}
-function renderPriceVsFund(){
-  const el=document.getElementById('pvf-rows'); if(!el) return;
-  const rows=ARCA_ASSETS.map(a=>{
-    const d=arcaDynamic[a.id]||{}, fs=d.fundSeries;
-    const px=d.cg&&!d.cg.isFallback ? d.cg.pctChg30d : null;
-    const rev=fs ? calcRevChange30(fs.data) : null;
-    return {a, px, rev, kind:fs?.kind};
-  });
-  const ok=rows.filter(r=>r.px!=null&&r.rev!=null).map(r=>({...r, gap:r.rev-r.px})).sort((x,y)=>y.gap-x.gap);
-  const missing=rows.filter(r=>r.px==null||r.rev==null).map(r=>r.a.id);
-  const pct=v=>`<span style="color:${v>=0?'#00d98b':'#ff3d5a'}">${v>=0?'+':''}${v.toFixed(1)}%</span>`;
-  el.innerHTML=(ok.length?ok.map(r=>{
-    const rd=pvfReading(r.rev,r.px);
-    return `<tr><td><strong style="color:${r.a.color}">${r.a.name}</strong></td><td class="r" style="font-family:'IBM Plex Mono',monospace">${pct(r.px)}</td>
-      <td class="r" style="font-family:'IBM Plex Mono',monospace">${pct(r.rev)}${r.kind==='fees'?' <span style="color:#3a5a70;font-size:8px">fees</span>':''}</td>
-      <td class="r" style="font-family:'IBM Plex Mono',monospace;color:#b8ccd8">${r.gap>=0?'+':''}${r.gap.toFixed(0)} pts</td>
-      <td style="color:${rd.color}">${rd.text}</td></tr>`;}).join('')
-    :'<tr><td colspan="5" style="color:#3a5a70;text-align:center;padding:14px">No token has both a 60-day revenue series and a live 30d price change yet</td></tr>')
-    +(missing.length?`<tr><td colspan="5" style="color:#2e4a60;font-size:9px;padding-top:8px">Not enough data: ${missing.join(', ')}</td></tr>`:'');
-}
-
 // ===================== REVENUE COMPARISON CHART =====================
 function renderRevChart(){
   const el=document.getElementById('rev-chart-bars');
