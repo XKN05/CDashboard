@@ -2203,7 +2203,7 @@ function renderDataHealth(){
     <div style="margin-top:6px;font-size:9px;color:#4a6a80">Counts every request made by this tab since it was opened. A failed direct call that succeeded through the proxy shows as a failure on the source and a success on the proxy.</div>`;
 }
 
-const DASH_BUILD = "2026-12-29-a"; // shown at the bottom of the home page to confirm which file is loaded
+const DASH_BUILD = "2026-12-29-b"; // shown at the bottom of the home page to confirm which file is loaded
 { const el=document.getElementById("home-build"); if(el) el.textContent="build "+DASH_BUILD; }
 let ichInterval = "4h";
 let ichParams = {tenkan:20, kijun:60, spanB:120, displacement:30};
@@ -4977,7 +4977,7 @@ function feedFib(candles, atr){
   return { swing:{ dir, high:{price:H, t:new Date(candles[hiP.i][0]).toISOString()}, low:{price:L, t:new Date(candles[loP.i][0]).toISOString()} },
            levels:{ ret, ext } };
 }
-// Bearish conviction across timeframes: weights 1 (4H), 2 (1D), 3 (1W); a TF is bearish when its confluence score < 40
+// Conviction across timeframes: weights 1 (4H), 2 (1D), 3 (1W); a TF is bearish when its confluence score < 40, bullish when > 60
 function feedConviction(data){
   const bear={};
   ['4h','1d','1w'].forEach(tf=>{ const sc=data[tf]?.conf?.score; bear[tf]= sc==null?null:sc<40; });
@@ -4986,7 +4986,15 @@ function feedConviction(data){
   const cap=bear['1w']===false;
   if(cap&&cls==='C3') cls='C2';
   const w=data['1w']?.candles, last=w?.[w.length-1];
-  return { bear, score, class:cls, cap, oneWeekBarClosed: last? last[0]+FEED_TF_MS['1w']<=Date.now() : null };
+  // Bullish mirror (a TF is bullish when its confluence score > 60, same weights and classes, same 1W cap)
+  const bull={};
+  ['4h','1d','1w'].forEach(tf=>{ const sc=data[tf]?.conf?.score; bull[tf]= sc==null?null:sc>60; });
+  const bullScore=(bull['4h']?1:0)+(bull['1d']?2:0)+(bull['1w']?3:0);
+  let bullClass=bullScore<=1?'C1':bullScore<=3?'C2':'C3';
+  const bullCap=bull['1w']===false;
+  if(bullCap&&bullClass==='C3') bullClass='C2';
+  return { bear, score, class:cls, cap, oneWeekBarClosed: last? last[0]+FEED_TF_MS['1w']<=Date.now() : null,
+           bull, bullScore, bullClass, bullCap };
 }
 
 async function exportIchimokuAllTF(){
