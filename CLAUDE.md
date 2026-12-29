@@ -61,7 +61,7 @@ Binance est injoignable depuis la sandbox Claude Code (451) : le test Binance su
 - DefiLlama `/emission` est payant (402) : appels retirés, critère « 30d Unlocks » du score éteint (décision de Tim, 30 oct.). Les calendriers d'unlocks sont saisis à la main.
 - Sandbox : Binance répond 451 (blocage géographique) ; CoinGecko, DefiLlama, Hyperliquid, Tokenomist et ar.ca sont accessibles.
 - `HL_INTERVAL_MS` ne couvre que 1h, 4h, 1d, 1w (autre intervalle → repli Binance).
-- Backtest (`docs/backtest/2026-11-02.md`) : sur déc. 2025 – oct. 2026, le score ne prédit pas le prix (IC ≈ +0,05). À présenter comme lecture fondamentale, pas comme signal de timing.
+- Backtest (`docs/backtest/2026-11-02.md`, relancé le 29 déc. : `docs/backtest/2026-12-29.md`) : le score ne prédit pas le prix (IC ≈ +0,05 à 30 j, ≈ 0 à 90 j). À présenter comme lecture fondamentale, pas comme signal de timing. Scripts en Node (`tools/backtest/replay.js`).
 - Pistes hors bug : bot de trading Hyperliquid (seulement si le scoring ARCA + Ichimoku est prouvé), tracker de positions DeFi. Pas pour le moment (Tim, 16 nov.).
 
 ## Historique des mises en ligne (`index.html`)
@@ -70,3 +70,4 @@ Binance est injoignable depuis la sandbox Claude Code (451) : le test Binance su
 - 29 oct. 2026 (build `2026-10-29-a`) : bloc Data health (accueil), retry unique sur 429 Binance, SKY ajouté (22 tokens).
 - 2 nov. 2026 (build `2026-10-30-b`) : Model Assumptions (chiffres courts, rangs, Net yield, « + »), table `ARCA_SUPPLY_YIELD` vérifiée utilisée par le score (corrige TRX lu à 1 202 620 % d'inflation), graphique des unlocks (`ARCA_UNLOCKS`), pénalité de liquidité sur le volume du token.
 - 3 nov. 2026 (build `2026-11-03-a`) : matrice Dorman alignée sur la matrice publiée par Arca (avr. 2026, mise à jour d'août) : succès = fees ≥ 5 M$/an, design = table sourcée `ARCA_TOKEN_DESIGN` (UNI et LIT selon août, TRX en Q1, MET forcé en Q4, ENA « pending »). Affichage seulement.
+- 29 déc. 2026 (build `2026-12-04-a`, regroupe 2026-11-16-a, 2026-12-01-a et 2026-12-04-a) : tables revérifiées, signal « BUY · Cheap vs fundamentals » + avertissement (backtest), fraîcheur « checked » des tables manuelles, frise des unlocks sur 6 mois, feed multi-TF (bougies, ATR %, Fibonacci zigzag, conviction), matrice Dorman « actif maintenant » + « weak capture » (13 tokens en Q1), supply AERO forcée, vraies dates de fin des vestings, panneau Market regime, bêta vs BTC, vue « Price vs Fundamentals » supprimée.
