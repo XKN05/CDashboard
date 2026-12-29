@@ -12,7 +12,7 @@ def prices(i):
     return json.loads(d["body"])["prices"]
 def at(s,t):
     pts=[x for x in s if x[0]<=t]; return pts[-1][1] if pts else None
-S=json.load(open(B+"/scores.json")); now=dt.datetime(2026,11,2,tzinfo=dt.timezone.utc).timestamp()*1000
+S=json.load(open(B+"/scores.json")); now=dt.datetime.now(dt.timezone.utc).timestamp()*1000
 P={k:prices(v) for k,v in CG.items()}
 def spearman(x,y):
     rk=lambda v:[sorted(v).index(a)+1 for a in v]
