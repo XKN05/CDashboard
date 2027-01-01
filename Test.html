@@ -1297,19 +1297,20 @@ tr:last-child td { border-bottom:none; }
     </div>
     <div style="display:flex;gap:8px;align-items:center">
       <span style="font-size:10px;color:#3a5a70" id="artLastUpdate">—</span>
+      <button class="btn" onclick="document.getElementById('artGuideModal').style.display='block'" title="How to read this dashboard" style="font-size:11px;min-width:28px;border-radius:50%">?</button>
       <button class="btn btn-primary" id="artRefreshBtn" onclick="runArtemisAnalysis()">↻ Refresh</button>
     </div>
   </div>
 
-  <!-- HOW TO READ — ACCORDION (closed by default, smaller) -->
-  <div class="guide-card" id="artGuideCard">
-    <div class="guide-header" onclick="artToggleGuide()">
+  <!-- HOW TO READ — modal, opened from the "?" button in the page header -->
+  <div id="artGuideModal" class="guide-modal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="guide-card open guide-modal-box" id="artGuideCard">
+    <div class="guide-header" style="cursor:default">
       <div class="guide-header-left">
         <span style="font-size:11px">📖</span>
         <span class="guide-header-title" style="font-size:9px">How to read this dashboard</span>
-        <span class="guide-header-sub">— Click to expand</span>
       </div>
-      <span class="guide-chevron">▼</span>
+      <button class="btn" style="font-size:11px;padding:2px 9px" onclick="document.getElementById('artGuideModal').style.display='none'" title="Close">✕</button>
     </div>
     <div class="guide-body">
       <div class="guide-grid">
@@ -1363,6 +1364,7 @@ tr:last-child td { border-bottom:none; }
 
       </div>
     </div>
+  </div>
   </div>
 
   <!-- ERROR -->
@@ -2188,7 +2190,7 @@ function renderDataHealth(){
     <div style="margin-top:6px;font-size:9px;color:#4a6a80">Counts every request made by this tab since it was opened. A failed direct call that succeeded through the proxy shows as a failure on the source and a success on the proxy.</div>`;
 }
 
-const DASH_BUILD = "2026-12-31-a"; // shown at the bottom of the home page to confirm which file is loaded
+const DASH_BUILD = "2027-01-01-a"; // shown at the bottom of the home page to confirm which file is loaded
 { const el=document.getElementById("home-build"); if(el) el.textContent="build "+DASH_BUILD; }
 let ichInterval = "4h";
 let ichParams = {tenkan:20, kijun:60, spanB:120, displacement:30};
@@ -5656,12 +5658,6 @@ async function runArtemisAnalysis() {
     if(progressEl) progressEl.style.display='none';
     if(btn){ btn.disabled=false; btn.textContent='↻ Refresh'; }
   }
-}
-function artToggleGuide() {
-  const card = document.getElementById('artGuideCard');
-  card.classList.toggle('open');
-  const sub = card.querySelector('.guide-header-sub');
-  sub.textContent = card.classList.contains('open') ? '— Click to collapse' : '— Click to expand';
 }
 
 // ─── Auto-run Artemis when page loads (triggered by showPage) ───
