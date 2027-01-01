@@ -372,7 +372,7 @@ tr:last-child td { border-bottom:none; }
 /* REVENUE CHART */
 .rev-chart-wrap{background:#070b12;border:1px solid #00d98b22;border-radius:8px;padding:14px;margin-bottom:14px}
 .rev-chart-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer}
-.rev-chart-controls{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.rev-chart-controls{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .rev-chart-controls select{background:#0a1929;border:1px solid #162030;color:#7a9ab0;padding:4px 8px;border-radius:4px;font-size:10px;font-family:'IBM Plex Mono',monospace;cursor:pointer}
 .rev-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:11px}
 .rev-bar-label{min-width:70px;display:flex;align-items:center;gap:4px;color:#b8ccd8;font-weight:600;font-family:'IBM Plex Mono',monospace;font-size:10px}
@@ -501,6 +501,10 @@ tr:last-child td { border-bottom:none; }
 .guide-card.open .guide-chevron { transform:rotate(180deg); }
 .guide-body { display:none; padding:0 16px 16px; }
 .guide-card.open .guide-body { display:block; }
+.guide-modal { display:none; position:fixed; inset:0; background:#000000b3; z-index:1000; overflow-y:auto; padding:24px 12px; }
+.guide-modal-box { max-width:760px; margin:0 auto; }
+.guide-modal .guide-row { display:block; }
+.guide-modal .guide-row > span:first-child, .guide-modal .guide-row .gr-badge { display:inline-block; margin-right:6px; }
 .guide-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 @media(max-width:700px){ .guide-grid { grid-template-columns:1fr; } }
 .guide-block { background:#070b12; border:1px solid #162030; border-radius:6px; padding:12px 14px; }
@@ -1016,6 +1020,7 @@ tr:last-child td { border-bottom:none; }
     <div style="display:flex;gap:8px;align-items:center">
       <span style="font-size:10px;color:#3a5a70" id="arca-update">—</span>
       <button class="btn" id="chf-toggle" onclick="toggleCurrency()" style="font-size:10px;font-family:'IBM Plex Mono',monospace;min-width:50px" title="Toggle USD / CHF display">$ USD</button>
+      <button class="btn" onclick="document.getElementById('arcaGuideModal').style.display='block'" title="How to read this dashboard" style="font-size:11px;min-width:28px;border-radius:50%">?</button>
       <button class="btn btn-primary" id="arcaRefreshBtn" onclick="fetchArcaData()">↻ Refresh</button>
     </div>
   </div>
@@ -1030,75 +1035,6 @@ tr:last-child td { border-bottom:none; }
     </div>
     <div id="arca-signal-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">
       <div style="color:#3a5a70;font-size:11px;padding:10px;text-align:center">Loading signals...</div>
-    </div>
-  </div>
-
-  <!-- Market regime: on-chain dollar liquidity + BTC trend (context only) -->
-  <div class="card" id="arca-regime-card" style="margin-bottom:14px">
-    <div style="font-size:10px;color:#3d8bff;letter-spacing:2px;text-transform:uppercase;font-weight:600;margin-bottom:2px">Market Regime</div>
-    <div style="font-size:9px;color:#2e4a60;margin-bottom:8px">Context only — not part of any score. Stablecoin supply = dollar liquidity available on-chain (DefiLlama); BTC vs its 200-day average (Binance daily closes).</div>
-    <div id="arca-regime"><div style="font-size:10px;color:#3a5a70">Loading…</div></div>
-  </div>
-
-  <!-- Upcoming unlocks across all ARCA tokens -->
-  <div class="card" id="arca-unlock-overview-card" style="margin-bottom:14px">
-    <div style="font-size:10px;color:#ff8c00;letter-spacing:2px;text-transform:uppercase;font-weight:600;margin-bottom:2px">Upcoming Unlocks — Next 6 Months</div>
-    <div style="font-size:9px;color:#2e4a60;margin-bottom:10px">Months where a token's unlocks are High or Very high risk (size vs float, days of volume, insiders). Manual schedules — tap a token to open its card.</div>
-    <div id="arca-unlock-overview"><div style="font-size:10px;color:#3a5a70">Loading…</div></div>
-  </div>
-
-  <!-- Dorman Quadrant Matrix -->
-  <div class="card" id="dorman-matrix-card" style="margin-bottom:14px">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
-      <div style="font-size:10px;color:#3d8bff;letter-spacing:2px;text-transform:uppercase;font-weight:600">Dorman Quadrant Map</div>
-    </div>
-    <div style="font-size:9px;color:#2e4a60;margin-bottom:10px">Project success = live total fees ≥ $5M/yr (DefiLlama). Token design = sourced qualitative call (Dorman's published matrix, else his criteria), reviewed every two weeks, and only counted while the mechanism is active (paused / pending → poor for now). Faded = weak capture (real yield < 2%). Tap a token for the reason.</div>
-    <div id="dorman-matrix-svg"></div>
-    <div id="dorman-matrix-list" style="display:none;margin-top:10px;font-size:10px;color:#b8ccd8;background:#070b12;border:1px solid #162030;border-radius:6px;padding:6px 8px;line-height:1.5"></div>
-    <div style="font-size:9px;color:#3a5a70;margin-top:10px;line-height:1.6">
-      <span style="color:#00d98b">Q1 investable</span> — project succeeding, token captures the value ·
-      <span style="color:#3d8bff">Q2 emerging</span> — good token, project not succeeding ·
-      <span style="color:#f0b840">Q3 value trap</span> — project succeeding, token captures little ·
-      <span style="color:#ff3d5a">Q4 speculation</span> — neither. Framework: Jeff Dorman (CIO, Arca), "The List of Investable Tokens Is Very Short" (Apr 2026), updated by "The New Crypto All-Star Tokens" (Aug 2026). Not investment advice.
-    </div>
-  </div>
-
-  <!-- How to Read — ARCA Guide -->
-  <div class="guide-card" id="arcaGuideCard">
-    <div class="guide-header" onclick="var g=document.getElementById('arcaGuideCard');g.classList.toggle('open');g.querySelector('.guide-header-sub').textContent=g.classList.contains('open')?'— Click to collapse':'— Click to expand';">
-      <div class="guide-header-left">
-        <span style="font-size:11px">📖</span>
-        <span class="guide-header-title" style="font-size:9px">How to read this dashboard</span>
-        <span class="guide-header-sub">— Click to expand</span>
-      </div>
-      <span class="guide-chevron">▼</span>
-    </div>
-    <div class="guide-body">
-      <div class="guide-grid">
-        <div class="guide-block">
-          <div class="guide-block-title"><div class="gb-dot" style="background:#3d8bff"></div>Step 1 — Read the Conviction Score (0–100)</div>
-          <div class="guide-row"><span class="gr-badge" style="background:#00d98b18;color:#00d98b;border:1px solid #00d98b44">≥65</span><span><strong style="color:#b8ccd8">BUY</strong> — Good fundamentals at a fair price. Candidate for accumulation.</span></div>
-          <div class="guide-row"><span class="gr-badge" style="background:#f0b84018;color:#f0b840;border:1px solid #f0b84044">50–64</span><span><strong style="color:#b8ccd8">NEUTRAL</strong> — Mixed signals. Needs extra conviction (technicals, catalyst) before entering.</span></div>
-          <div class="guide-row"><span class="gr-badge" style="background:#ff3d5a18;color:#ff3d5a;border:1px solid #ff3d5a44">&lt;50</span><span><strong style="color:#b8ccd8">AVOID</strong> — Weak business, poor value or high capital risk.</span></div>
-        </div>
-        <div class="guide-block">
-          <div class="guide-block-title"><div class="gb-dot" style="background:#00d98b"></div>Step 2 — Understand the 3 Factors</div>
-          <div class="guide-row"><span style="color:#3d8bff;font-weight:700;min-width:90px">Business 45%</span><span>Does the protocol make money? 30-day average revenue (log-scale), TVL, real yield, value accrual.</span></div>
-          <div class="guide-row"><span style="color:#3d8bff;font-weight:700;min-width:90px">Valuation 40%</span><span>Is it cheap? Live P/E, P/S, MC/TVL, multiple vs own 90d median.</span></div>
-          <div class="guide-row"><span style="color:#3d8bff;font-weight:700;min-width:90px">Capital Risk 15%</span><span>Is dilution eating gains? Net dilution (inflation − value accrual), unlocks, thin-liquidity penalty.</span></div>
-        </div>
-        <div class="guide-block">
-          <div class="guide-block-title"><div class="gb-dot" style="background:#f0b840"></div>Step 3 — Check Revenue Chart</div>
-          <div class="guide-row">Compare <strong style="color:#b8ccd8">Protocol Revenue</strong> (what the protocol captures), <strong style="color:#b8ccd8">Total Fees</strong> (what users pay), and <strong style="color:#b8ccd8">Volume</strong> across 24h / 7d / 30d / Annual timeframes.</div>
-          <div class="guide-row">Revenue is the <strong style="color:#00d98b">primary quality signal</strong>. A 10× revenue difference produces proportionally more scoring via log-scale.</div>
-        </div>
-        <div class="guide-block">
-          <div class="guide-block-title"><div class="gb-dot" style="background:#9945ff"></div>Step 4 — Key Principles</div>
-          <div class="guide-row"><strong style="color:#b8ccd8">Revenue is king</strong> — Only invest in protocols generating real on-chain fees.</div>
-          <div class="guide-row"><strong style="color:#b8ccd8">Value accrual matters</strong> — Hardcoded (buyback, burn or fee distribution set by protocol/DAO rules) = +12 pts, discretionary (company or team policy) = +4, none = -12.</div>
-          <div class="guide-row"><strong style="color:#b8ccd8">Deep drawdowns = opportunity</strong> — Drawdown &gt;80% from ATH is a contrarian buy signal.</div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -1156,7 +1092,7 @@ tr:last-child td { border-bottom:none; }
     </div>
     <div id="rev-chart-body" style="display:none">
       <div class="rev-chart-controls">
-        <select id="rev-chart-metric" onchange="renderRevChart()">
+        <select id="rev-chart-metric" onchange="revDetailOpen=null;document.getElementById('rev-detail').innerHTML='';renderRevChart()">
           <option value="revenue">Protocol Revenue</option>
           <option value="fees">Total Fees (user spending)</option>
           <option value="volume">Trading Volume</option>
@@ -1173,7 +1109,81 @@ tr:last-child td { border-bottom:none; }
       <div id="rev-chart-bars">
         <div style="color:#3a5a70;font-size:11px;padding:20px;text-align:center">Load ARCA data first</div>
       </div>
+      <div style="font-size:9px;color:#2e4a60;margin-top:6px">Tap a protocol to see its daily history across timeframes.</div>
+      <div id="rev-detail"></div>
     </div>
+  </div>
+
+  <!-- Upcoming unlocks across all ARCA tokens (collapsible) -->
+  <div class="rev-chart-wrap" id="arca-unlock-overview-card" style="border-color:#ff8c0022">
+    <div class="rev-chart-header" onclick="var b=document.getElementById('unl-ov-body');b.style.display=b.style.display==='none'?'block':'none';this.querySelector('.unlchv').textContent=b.style.display==='none'?'\u25b6':'\u25bc'">
+      <div style="width:28px;height:28px;border-radius:50%;background:#ff8c0018;color:#ff8c00;border:1px solid #ff8c0033;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">⏳</div>
+      <div>
+        <div style="font-size:10px;color:#ff8c00;letter-spacing:2px;text-transform:uppercase;font-weight:600">Upcoming Unlocks — Next 6 Months</div>
+        <div style="font-size:11px;color:#7a9ab0;margin-top:2px">Months where a token's unlocks are High or Very high risk</div>
+      </div>
+      <span class="unlchv" style="color:#ff8c00;font-size:14px;flex-shrink:0;margin-left:auto">▶</span>
+    </div>
+    <div id="unl-ov-body" style="display:none">
+      <div style="font-size:9px;color:#2e4a60;margin-bottom:10px">Risk = size vs float, days of volume, insiders. Manual schedules — tap a token to open its card.</div>
+      <div id="arca-unlock-overview"><div style="font-size:10px;color:#3a5a70">Loading…</div></div>
+    </div>
+  </div>
+
+  <!-- Dorman Quadrant Matrix -->
+  <div class="card" id="dorman-matrix-card" style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+      <div style="font-size:10px;color:#3d8bff;letter-spacing:2px;text-transform:uppercase;font-weight:600">Dorman Quadrant Map</div>
+    </div>
+    <div style="font-size:9px;color:#2e4a60;margin-bottom:10px">Project success = live total fees ≥ $5M/yr (DefiLlama). Token design = sourced qualitative call (Dorman's published matrix, else his criteria), reviewed every two weeks, and only counted while the mechanism is active (paused / pending → poor for now). Faded = weak capture (real yield < 2%). Tap a token for the reason.</div>
+    <div id="dorman-matrix-svg"></div>
+    <div id="dorman-matrix-list" style="display:none;margin-top:10px;font-size:10px;color:#b8ccd8;background:#070b12;border:1px solid #162030;border-radius:6px;padding:6px 8px;line-height:1.5"></div>
+    <div style="font-size:9px;color:#3a5a70;margin-top:10px;line-height:1.6">
+      <span style="color:#00d98b">Q1 investable</span> — project succeeding, token captures the value ·
+      <span style="color:#3d8bff">Q2 emerging</span> — good token, project not succeeding ·
+      <span style="color:#f0b840">Q3 value trap</span> — project succeeding, token captures little ·
+      <span style="color:#ff3d5a">Q4 speculation</span> — neither. Framework: Jeff Dorman (CIO, Arca), "The List of Investable Tokens Is Very Short" (Apr 2026), updated by "The New Crypto All-Star Tokens" (Aug 2026). Not investment advice.
+    </div>
+  </div>
+
+  <!-- How to Read — ARCA Guide (modal, opened from the "?" button in the page header) -->
+  <div id="arcaGuideModal" class="guide-modal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="guide-card open guide-modal-box" id="arcaGuideCard">
+    <div class="guide-header" style="cursor:default">
+      <div class="guide-header-left">
+        <span style="font-size:11px">📖</span>
+        <span class="guide-header-title" style="font-size:9px">How to read this dashboard</span>
+      </div>
+      <button class="btn" style="font-size:11px;padding:2px 9px" onclick="document.getElementById('arcaGuideModal').style.display='none'" title="Close">✕</button>
+    </div>
+    <div class="guide-body">
+      <div class="guide-grid">
+        <div class="guide-block">
+          <div class="guide-block-title"><div class="gb-dot" style="background:#3d8bff"></div>Step 1 — Read the Conviction Score (0–100)</div>
+          <div class="guide-row"><span class="gr-badge" style="background:#00d98b18;color:#00d98b;border:1px solid #00d98b44">≥65</span><span><strong style="color:#b8ccd8">BUY</strong> — Good fundamentals at a fair price. Candidate for accumulation.</span></div>
+          <div class="guide-row"><span class="gr-badge" style="background:#f0b84018;color:#f0b840;border:1px solid #f0b84044">50–64</span><span><strong style="color:#b8ccd8">NEUTRAL</strong> — Mixed signals. Needs extra conviction (technicals, catalyst) before entering.</span></div>
+          <div class="guide-row"><span class="gr-badge" style="background:#ff3d5a18;color:#ff3d5a;border:1px solid #ff3d5a44">&lt;50</span><span><strong style="color:#b8ccd8">AVOID</strong> — Weak business, poor value or high capital risk.</span></div>
+        </div>
+        <div class="guide-block">
+          <div class="guide-block-title"><div class="gb-dot" style="background:#00d98b"></div>Step 2 — Understand the 3 Factors</div>
+          <div class="guide-row"><span style="color:#3d8bff;font-weight:700;min-width:90px">Business 45%</span><span>Does the protocol make money? 30-day average revenue (log-scale), TVL, real yield, value accrual.</span></div>
+          <div class="guide-row"><span style="color:#3d8bff;font-weight:700;min-width:90px">Valuation 40%</span><span>Is it cheap? Live P/E, P/S, MC/TVL, multiple vs own 90d median.</span></div>
+          <div class="guide-row"><span style="color:#3d8bff;font-weight:700;min-width:90px">Capital Risk 15%</span><span>Is dilution eating gains? Net dilution (inflation − value accrual), unlocks, thin-liquidity penalty.</span></div>
+        </div>
+        <div class="guide-block">
+          <div class="guide-block-title"><div class="gb-dot" style="background:#f0b840"></div>Step 3 — Check Revenue Chart</div>
+          <div class="guide-row">Compare <strong style="color:#b8ccd8">Protocol Revenue</strong> (what the protocol captures), <strong style="color:#b8ccd8">Total Fees</strong> (what users pay), and <strong style="color:#b8ccd8">Volume</strong> across 24h / 7d / 30d / Annual timeframes.</div>
+          <div class="guide-row">Revenue is the <strong style="color:#00d98b">primary quality signal</strong>. A 10× revenue difference produces proportionally more scoring via log-scale.</div>
+        </div>
+        <div class="guide-block">
+          <div class="guide-block-title"><div class="gb-dot" style="background:#9945ff"></div>Step 4 — Key Principles</div>
+          <div class="guide-row"><strong style="color:#b8ccd8">Revenue is king</strong> — Only invest in protocols generating real on-chain fees.</div>
+          <div class="guide-row"><strong style="color:#b8ccd8">Value accrual matters</strong> — Hardcoded (buyback, burn or fee distribution set by protocol/DAO rules) = +12 pts, discretionary (company or team policy) = +4, none = -12.</div>
+          <div class="guide-row"><strong style="color:#b8ccd8">Deep drawdowns = opportunity</strong> — Drawdown &gt;80% from ATH is a contrarian buy signal.</div>
+        </div>
+      </div>
+    </div>
+  </div>
   </div>
 
   <!-- Sort + Source Status -->
@@ -2060,31 +2070,6 @@ function arcaUnlockMonths(a, m){
   return {buckets, circ, total:buckets.reduce((s,b)=>s+b.amt,0), note:u.note||'', confidence:u.confidence||'low'};
 }
 const fmtTok=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v.toFixed(0);
-let marketRegime=null;
-async function fetchMarketRegime(){
-  try{
-    const d=await cachedFetch('https://stablecoins.llama.fi/stablecoincharts/all',3600);
-    const pts=(Array.isArray(d)?d:[]).map(x=>[x.date*1000, x.totalCirculatingUSD?.peggedUSD||0]).filter(x=>x[1]>0);
-    const at=ms=>{ const v=pts.filter(x=>x[0]<=ms); return v.length?v[v.length-1][1]:null; };
-    const last=pts[pts.length-1];
-    marketRegime={ stableNow:last?.[1]||null, stableTs:last?.[0]||null, stable30:at((last?.[0]||0)-30*864e5), stable90:at((last?.[0]||0)-90*864e5) };
-  }catch(e){ console.warn('Market regime (stablecoins):',e.message); marketRegime={}; }
-}
-function renderMarketRegime(){
-  const el=document.getElementById('arca-regime'); if(!el) return;
-  const r=marketRegime||{}, pct=(a,b)=>(a&&b)?(a/b-1)*100:null;
-  const s30=pct(r.stableNow,r.stable30), s90=pct(r.stableNow,r.stable90);
-  let btc=null;
-  if(btcPxHistory?.length>=200){ const px=btcPxHistory.map(p=>p[1]), now=px[px.length-1], ma=px.slice(-200).reduce((x,y)=>x+y,0)/200; btc={now, ma, dev:(now/ma-1)*100}; }
-  const liq = s30==null?0 : s30>1?1 : s30<-1?-1 : 0, trend = btc==null?0 : btc.dev>0?1 : -1;
-  const [lab,col]= (s30==null&&btc==null)?['Unavailable','#3a5a70'] : liq+trend>=2?['Risk-on','#00d98b'] : liq+trend<=-2?['Risk-off','#ff3d5a'] : liq<0||trend<0?['Cautious','#f0b840'] : ['Neutral','#7a9ab0'];
-  const f=v=>v==null?'—':(v>0?'+':'')+v.toFixed(1)+'%', c=v=>v==null?'#3a5a70':v>1?'#00d98b':v<-1?'#ff3d5a':'#f0b840';
-  el.innerHTML=`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><span style="font-size:12px;font-weight:700;color:${col};border:1px solid ${col}55;background:${col}14;border-radius:4px;padding:2px 10px">${lab}</span></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:10px;color:#7a9ab0">
-      <div>Stablecoin supply<br><b style="color:#b8ccd8;font-size:12px">${r.stableNow?fmtCompact(r.stableNow):'—'}</b><br>30d <b style="color:${c(s30)}">${f(s30)}</b> · 90d <b style="color:${c(s90)}">${f(s90)}</b></div>
-      <div>BTC vs 200-day avg<br><b style="color:#b8ccd8;font-size:12px">${btc?fmtCompact(btc.now):'—'}</b><br><b style="color:${btc?(btc.dev>0?'#00d98b':'#ff3d5a'):'#3a5a70'}">${btc?f(btc.dev):'—'}</b> vs ${btc?fmtCompact(btc.ma):'—'}</div>
-    </div>`;
-}
 function renderUnlockOverview(){
   const el=document.getElementById('arca-unlock-overview'); if(!el) return;
   const rows={}, recurring=[]; let months=null;
@@ -2203,7 +2188,7 @@ function renderDataHealth(){
     <div style="margin-top:6px;font-size:9px;color:#4a6a80">Counts every request made by this tab since it was opened. A failed direct call that succeeded through the proxy shows as a failure on the source and a success on the proxy.</div>`;
 }
 
-const DASH_BUILD = "2026-12-29-b"; // shown at the bottom of the home page to confirm which file is loaded
+const DASH_BUILD = "2026-12-31-a"; // shown at the bottom of the home page to confirm which file is loaded
 { const el=document.getElementById("home-build"); if(el) el.textContent="build "+DASH_BUILD; }
 let ichInterval = "4h";
 let ichParams = {tenkan:20, kijun:60, spanB:120, displacement:30};
@@ -3889,10 +3874,10 @@ async function fetchArcaData(){
   }));
 
   // Relative valuation: rebuild each token's 90d multiple history from live data (CoinGecko calls are throttled)
-  await Promise.allSettled([...ARCA_ASSETS.map(a=>fetchArcaRelHistory(a)), fetchBtcHistory(), fetchMarketRegime()]);
+  await Promise.allSettled([...ARCA_ASSETS.map(a=>fetchArcaRelHistory(a)), fetchBtcHistory()]);
 
   updateSourceUI();
-  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderUnlockOverview();renderMarketRegime();}catch(e){console.error('renderArcaGrid error:',e);document.getElementById('arca-grid').innerHTML='<div style="color:#ff3d5a;padding:20px;text-align:center">Render error: '+e.message+'</div>';}
+  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderUnlockOverview();}catch(e){console.error('renderArcaGrid error:',e);document.getElementById('arca-grid').innerHTML='<div style="color:#ff3d5a;padding:20px;text-align:center">Render error: '+e.message+'</div>';}
   const states=ARCA_ASSETS.map(a=>calcDynamicMetrics(a).liveState);
   arcaHealth={ total:ARCA_ASSETS.length, ts:Date.now(),
     revLive:ARCA_ASSETS.filter(a=>calcDynamicMetrics(a).revIsLive).map(a=>a.id),
@@ -5120,7 +5105,7 @@ function cx(usd){
 function cxSym(){return arcaCurrency==='CHF'?'CHF ':'$';}
 
 function rerenderArca(){
-  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderUnlockOverview();renderMarketRegime();}catch(e){console.error('Rerender error:',e);}
+  try{renderArcaGrid();renderRevChart();renderDormanMatrix();renderUnlockOverview();}catch(e){console.error('Rerender error:',e);}
   try{renderArcaSummary();}catch(e){}
   try{renderDormanAlloc();}catch(e){}
 }
@@ -5200,7 +5185,7 @@ function renderRevChart(){
     const pct=maxVal>0?(d.val/maxVal*100):0;
     const barColor=d.val>0?d.color:'#162030';
     const textInside=pct>25;
-    return `<div class="rev-bar-row">
+    return `<div class="rev-bar-row" style="cursor:pointer" onclick="showRevDetail('${d.id}')" title="Show ${d.name} history">
       <div class="rev-bar-label"><span style="color:${d.color}">${d.icon}</span> ${d.name}</div>
       <div class="rev-bar-track">
         <div class="rev-bar-fill" style="width:${Math.max(pct,0.5)}%;background:${barColor}cc">${textInside?fmtVal(d.val):''}</div>
@@ -5210,6 +5195,52 @@ function renderRevChart(){
   }).join('');
 }
 
+
+// Revenue / fees / volume history of one protocol across timeframes (DefiLlama daily series, fetched on demand)
+let revDetailOpen=null;
+async function showRevDetail(id){
+  const box=document.getElementById('rev-detail'); if(!box) return;
+  if(revDetailOpen===id){ revDetailOpen=null; box.innerHTML=''; return; }
+  revDetailOpen=id;
+  const a=ARCA_ASSETS.find(x=>x.id===id); if(!a) return;
+  const metric=document.getElementById('rev-chart-metric')?.value||'revenue';
+  const mLabel={revenue:'Protocol revenue',fees:'Total fees',volume:'Trading volume'}[metric];
+  box.innerHTML=`<div style="font-size:10px;color:#3a5a70;padding:10px">Loading ${a.name} history…</div>`;
+  const urls=[];
+  if(a.defillamaChainSlug && metric!=='volume'){
+    const c=encodeURIComponent(a.defillamaChainSlug);
+    if(metric==='revenue') urls.push('https://api.llama.fi/overview/fees/'+c+'?dataType=dailyRevenue');
+    urls.push('https://api.llama.fi/overview/fees/'+c);
+  }
+  for(const sl of [a.defillamaSlug,a.defillamaSlugAlt].filter(Boolean)){
+    if(metric==='revenue') urls.push('https://api.llama.fi/summary/fees/'+sl+'?dataType=dailyRevenue');
+    else if(metric==='fees') urls.push('https://api.llama.fi/summary/fees/'+sl);
+    else urls.push('https://api.llama.fi/summary/dexs/'+sl);
+  }
+  let series=null, usedFees=false;
+  for(const u of urls){
+    try{ const d=await cachedFetch(u,3600); if(d?.totalDataChart?.length>7){ series=d.totalDataChart; usedFees=metric==='revenue'&&!u.includes('dailyRevenue'); break; } }catch(e){}
+  }
+  if(revDetailOpen!==id) return; // another token was tapped meanwhile
+  if(!series){ box.innerHTML=`<div style="font-size:10px;color:#3a5a70;padding:10px">No daily ${mLabel.toLowerCase()} history on DefiLlama for ${a.name}.</div>`; return; }
+  const today=Math.floor(Date.now()/864e5);
+  const pts=series.map(p=>[+p[0],+p[1]||0]).filter(p=>Math.floor(p[0]/86400)<today); // complete days only
+  const avg=n=>{ const v=pts.slice(-n); return v.length>=Math.min(n,7)? v.reduce((x,p)=>x+p[1],0)/v.length : null; };
+  const W=[['7d',7],['30d',30],['90d',90],['1y',365]].map(([l,n])=>({l,n,v:avg(n),ok:pts.length>=n}));
+  const chg=(x,y)=>(x!=null&&y>0)?(x/y-1)*100:null;
+  const f=v=>v==null?'—':fmtCompact(v), pc=v=>v==null?'':`<span style="color:${v>=0?'#00d98b':'#ff3d5a'};font-size:9px"> ${v>=0?'▲':'▼'}${Math.abs(v).toFixed(0)}%</span>`;
+  const last=pts.slice(-365), ma=last.map((p,i)=>{ const w=last.slice(Math.max(0,i-6),i+1); return w.reduce((x,q)=>x+q[1],0)/w.length; });
+  const mx=Math.max(...ma,1), X=i=>(i/(ma.length-1||1)*300).toFixed(1), Y=v=>(78-v/mx*70).toFixed(1);
+  const line=ma.map((v,i)=>X(i)+','+Y(v)).join(' ');
+  const months=[]; last.forEach((p,i)=>{ const d=new Date(p[0]*1000); if(d.getUTCDate()===1) months.push(`<text x="${X(i)}" y="92" font-size="7" fill="#3a5a70" text-anchor="middle">${d.toLocaleString('en-US',{month:'short',timeZone:'UTC'})}</text>`); });
+  box.innerHTML=`<div style="background:#0a1929;border:1px solid ${a.color}44;border-radius:6px;padding:10px;margin-top:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:11px;font-weight:700;color:${a.color}">${a.name} — ${mLabel}${usedFees?' <span style="font-size:8px;color:#ff8c00">(fees, no revenue series)</span>':''}</span>
+      <span onclick="showRevDetail('${id}')" style="cursor:pointer;color:#3a5a70;font-size:12px">✕</span></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px">${W.map((w,i)=>`<div style="background:#070b12;border-radius:4px;padding:5px 6px"><div style="font-size:8px;color:#3a5a70;text-transform:uppercase">${w.l} avg/day</div><div style="font-size:11px;color:#b8ccd8;font-family:'IBM Plex Mono',monospace">${w.ok?f(w.v):'—'}${i<3&&w.ok&&W[i+1].ok?pc(chg(w.v,W[i+1].v)):''}</div></div>`).join('')}</div>
+    <svg viewBox="0 0 300 96" style="width:100%;height:auto;display:block"><polyline fill="none" stroke="${a.color}" stroke-width="1.4" points="${line}"/>${months.join('')}</svg>
+    <div style="font-size:8px;color:#2e4a60;margin-top:4px">Daily ${mLabel.toLowerCase()} (DefiLlama), 7-day moving average, last ${last.length} days. ▲▼ = each window vs the next longer one (e.g. 7d vs 30d average). Annualized 30d: ${W[1].v!=null?fmtCompact(W[1].v*365):'—'}.</div>
+  </div>`;
+}
 
 // ===================== ARTEMIS FUNDAMENTALS =====================
 
